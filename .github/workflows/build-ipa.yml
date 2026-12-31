@@ -1,0 +1,69 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tweak_sources/PullOverPro/**'
+      - 'jinsb/Prefs.m'
+      - '.github/workflows/build-ipa.yml'
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          ls /Applications/Xcode*.app
+          LATEST=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Using $LATEST"
+          sudo xcode-select -switch "$LATEST"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphone
+
+      - name: Install Theos (logos.pl only)
+        run: |
+          git clone --depth 1 https://github.com/theos/theos "$HOME/theos"
+          test -f "$HOME/theos/bin/logos.pl"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Compile PullOverPro into arm64e assembly
+        run: zsh tools/add_tweak.sh tweak_sources/PullOverPro PullOverPro
+
+      - name: Build unsigned IPA
+        run: |
+          set -o pipefail
+          python3 tools/make_source.py source --inline jinsb/default_source.json
+          xcodebuild -project jinsb.xcodeproj -scheme jinsb -configuration Debug -sdk iphoneos \
+            -derivedDataPath build \
+            ARCHS=arm64e ONLY_ACTIVE_ARCH=NO \
+            DEVELOPMENT_TEAM="" PRODUCT_BUNDLE_IDENTIFIER=com.34306.jinsb \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_STYLE=Manual \
+            -allowProvisioningDownloads build 2>&1 | grep -E " error:|BUILD (SUCCEEDED|FAILED)"
+          APP_PATH=$(find build -name "jinsb.app" -type d | head -1)
+          echo "App: $APP_PATH"
+          test -n "$APP_PATH"
+          rm -rf Payload jinsb.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r jinsb.ipa Payload
+          ls -lh jinsb.ipa
+          unzip -l jinsb.ipa | head -30
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jinsb-ipa
+          path: jinsb.ipa
+          retention-days: 30
+
+      - name: Upload PullOverPro assembly
+        uses: actions/upload-artifact@v4
+        with:
+          name: jinsb-PullOverPro-asm
+          path: jinsb/Tweaks/PullOverPro
+          retention-days: 30

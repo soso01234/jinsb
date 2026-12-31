@@ -51,6 +51,26 @@ static NSDictionary<NSString *, NSArray<NSDictionary *> *> *Schema(void) {
             row(@"effect", @"Effect", PrefChoice, @"Cube", @{ @"options": jinsb_cylinder_options() }),
             NOTE(@"Swipe between home screen pages. The effect is recorded for your icon layout and recorded again when the layout changes; it stays until a respring. Effects by the authors of Cylinder and Cylinder Reborn."),
         ],
+        // PullOver Pro (tweak_sources/PullOverPro): settings are read through rl_pref on every
+        // call, so a change here is picked up by the tweak's rl_pref_changed handler. The
+        // "Favorites" QuickSwitch style needs a picker jinsb does not have, so it stays empty.
+        @"PullOverPro": @[
+            SW(@"enabled", @"Enabled", YES),
+            SW(@"closeOnHome", @"Close when going home", YES),
+            SW(@"hideInLandscape", @"Hide in landscape", YES),
+            CH(@"style", @"QuickSwitch shows", @"Recent Apps", @"Recent Apps", @"Favorites"),
+            SL(@"recentAppsCount", @"Recent apps to show", 5, 1, 10, 1),
+            SL(@"quickswitchScale", @"QuickSwitch size", 1.75, 0.5, 3.0, 0.25),
+            SW(@"leftHanded", @"Handle on the left", NO),
+            SW(@"darkHandle", @"Dark handle", NO),
+            SW(@"hideLabels", @"Hide app names", NO),
+            SW(@"hapticFeedback", @"Haptic feedback", YES),
+            SW(@"keyboardAvoiding", @"Avoid the keyboard", NO),
+            SW(@"externalKeyboard", @"External keyboard", NO),
+            SW(@"autoNub", @"Auto-nub the handle", NO),
+            SL(@"autoNub-time", @"Nub after (s)", 5, 1, 30, 1),
+            NOTE(@"Pull an app over from the handle at the screen edge; long-press the handle for QuickSwitch. \"Favorites\" needs a picker jinsb does not have, so QuickSwitch uses recent apps."),
+        ],
     }; });
     return schema;
 }
